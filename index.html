@@ -1,0 +1,1440 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>현장 실적 시뮬레이터</title>
+  <style>
+    :root {
+      --primary:      #007A6E;
+      --primary-dark: #005C52;
+      --primary-light:#E6F4F2;
+      --teal:         #00A896;
+      --teal-light:   #CCEFEC;
+      --bg:           #F2F7F6;
+      --card:         #FFFFFF;
+      --text:         #1A2E2C;
+      --muted:        #5A7472;
+      --border:       #C8DDD9;
+      --border-light: #E4EFED;
+      --danger:       #D93B3B;
+      --danger-light: #FEF0F0;
+      --success:      #1A8C5E;
+      --success-light:#E6F7F0;
+      --radius-card:  18px;
+      --radius-input: 12px;
+      --radius-pill:  50px;
+      --shadow-card:  0 4px 16px rgba(0,122,110,0.08), 0 1px 4px rgba(0,0,0,0.04);
+      --shadow-hover: 0 8px 24px rgba(0,122,110,0.14), 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    /* ── 폰트 정의 : 한글 전용 현대하모니 L ── */
+    @font-face {
+      font-family: "HyundaiHarmonyL";
+      src: url("https://cdn.jsdelivr.net/gh/webfontworld/hyundai/HyundaiSansHeadKROTF-Light.woff2") format("woff2"),
+           url("https://cdn.jsdelivr.net/gh/webfontworld/hyundai/HyundaiSansHeadKROTF-Light.woff") format("woff");
+      font-weight: 300; font-style: normal;
+      unicode-range: U+AC00-D7A3, U+1100-11FF, U+3130-318F, U+A960-A97F, U+D7B0-D7FF;
+    }
+    @font-face {
+      font-family: "HyundaiHarmonyL";
+      src: url("https://cdn.jsdelivr.net/gh/webfontworld/hyundai/HyundaiSansHeadKROTF-Regular.woff2") format("woff2"),
+           url("https://cdn.jsdelivr.net/gh/webfontworld/hyundai/HyundaiSansHeadKROTF-Regular.woff") format("woff");
+      font-weight: 400; font-style: normal;
+      unicode-range: U+AC00-D7A3, U+1100-11FF, U+3130-318F, U+A960-A97F, U+D7B0-D7FF;
+    }
+    @font-face {
+      font-family: "HyundaiHarmonyL";
+      src: url("https://cdn.jsdelivr.net/gh/webfontworld/hyundai/HyundaiSansHeadKROTF-Medium.woff2") format("woff2"),
+           url("https://cdn.jsdelivr.net/gh/webfontworld/hyundai/HyundaiSansHeadKROTF-Medium.woff") format("woff");
+      font-weight: 500; font-style: normal;
+      unicode-range: U+AC00-D7A3, U+1100-11FF, U+3130-318F, U+A960-A97F, U+D7B0-D7FF;
+    }
+    @font-face {
+      font-family: "HyundaiHarmonyL";
+      src: url("https://cdn.jsdelivr.net/gh/webfontworld/hyundai/HyundaiSansHeadKROTF-Bold.woff2") format("woff2"),
+           url("https://cdn.jsdelivr.net/gh/webfontworld/hyundai/HyundaiSansHeadKROTF-Bold.woff") format("woff");
+      font-weight: 700; font-style: normal;
+      unicode-range: U+AC00-D7A3, U+1100-11FF, U+3130-318F, U+A960-A97F, U+D7B0-D7FF;
+    }
+
+    /* 영문/숫자 → Arial, 한글 → HyundaiHarmonyL (unicode-range로 자동 적용) */
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: Arial, "HyundaiHarmonyL", sans-serif;
+      line-height: 1.55; padding: 20px 16px 40px;
+    }
+    * { font-family: Arial, "HyundaiHarmonyL", sans-serif; }
+    .container { max-width: 1800px; margin: 0 auto; }
+
+    /* PULSE GLOW 애니메이션 */
+    @keyframes pulseGlow {
+      0%   { text-shadow: 0 0 8px rgba(0,255,220,0.4), 0 0 20px rgba(0,200,170,0.2); }
+      50%  { text-shadow: 0 0 18px rgba(0,255,220,0.85), 0 0 40px rgba(0,200,170,0.55), 0 0 60px rgba(0,168,150,0.3); }
+      100% { text-shadow: 0 0 8px rgba(0,255,220,0.4), 0 0 20px rgba(0,200,170,0.2); }
+    }
+
+
+    /* HEADER */
+    header {
+      background: linear-gradient(135deg, #005C52 0%, #007A6E 100%);
+      border-radius: var(--radius-card); padding: 22px 28px; margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      box-shadow: 0 6px 24px rgba(0,90,82,0.22);
+    }
+    .header-center { text-align: center; }
+    .header-center h1 {
+      font-size: 22px; font-weight: 700; color: #fff; margin: 0;
+      animation: pulseGlow 2.4s ease-in-out infinite;
+      letter-spacing: 0.5px;
+      display: inline-block;
+    }
+    .header-center .desc { font-size: 12.5px; color: rgba(255,255,255,0.78); margin-top: 5px; }
+    .badge {
+      font-family: Arial, sans-serif; font-size: 11px; font-weight: 700;
+      padding: 5px 13px; background: rgba(255,255,255,0.18);
+      border: 1.5px solid rgba(255,255,255,0.35);
+      border-radius: var(--radius-pill); color: #fff;
+      position: absolute; right: 28px; top: 50%; transform: translateY(-50%);
+    }
+
+    /* LAYOUT */
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px; align-items: start;
+    }
+    @media (max-width: 840px) { .layout { grid-template-columns: 1fr; } }
+
+    /* CARD */
+    .card {
+      background: var(--card); border-radius: var(--radius-card);
+      padding: 22px 20px; border: 1.5px solid var(--border-light);
+      box-shadow: var(--shadow-card); transition: box-shadow .2s;
+    }
+    .card:hover { box-shadow: 0 6px 18px rgba(0,122,110,0.10), 0 2px 5px rgba(0,0,0,0.05); }
+    .card-input  { border-top: 4px solid var(--primary); }
+    .card-result { border-top: 4px solid var(--primary); }
+
+    /* CARD TITLE */
+    .card-title {
+      font-size: 15px; font-weight: 700; margin-bottom: 16px;
+      color: #fff; padding: 9px 16px;
+      background: linear-gradient(135deg, #005C52, #007A6E);
+      border-radius: 10px; display: block;
+      letter-spacing: -0.2px;
+    }
+
+    /* FIELDS */
+    .field { margin-bottom: 11px; }
+    label {
+      display: block; font-size: 12.5px; font-weight: 700;
+      color: var(--muted); margin-bottom: 4px;
+    }
+    .badge-tag {
+      font-size: 10px; font-weight: 700; padding: 1px 7px;
+      border-radius: 20px; margin-left: 5px; vertical-align: middle;
+    }
+    .badge-input { background: #fff0f0; color: var(--danger); }
+    .badge-auto  { background: var(--teal-light); color: var(--teal); }
+
+    .input-row { position: relative; display: flex; align-items: center; }
+    input, select {
+      width: 100%; padding: 9px 12px 9px 10px;
+      border: 1.5px solid var(--border); border-radius: var(--radius-input);
+      font-size: 14px; text-align: right; outline: none;
+      font-family: Arial, "KoreanOnly", sans-serif;
+      color: var(--text); background: #fff;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    select { text-align: left; padding-left: 12px; font-family: "KoreanOnly", Arial, sans-serif; font-size: 13px; cursor: pointer; }
+    input:focus { border-color: var(--primary-dark); box-shadow: 0 0 0 3px var(--teal-light); }
+    input::placeholder { color: #b0c4c2; }
+    .unit { position: absolute; left: 11px; font-size: 11px; color: var(--muted); pointer-events: none; }
+    .input-row .unit + input { padding-left: 30px; }
+
+    /* 자동산출 필드 */
+    input.auto {
+      background: var(--primary-light); border-color: var(--teal-light);
+      color: var(--primary); font-weight: 700; cursor: default;
+    }
+    input.auto:focus { box-shadow: none; border-color: var(--teal-light); }
+
+    /* 구분선 */
+    .divider { border: none; border-top: 1.5px solid var(--border-light); margin: 14px 0; }
+    .sec-label {
+      font-size: 11px; font-weight: 700; color: var(--primary);
+      background: var(--primary-light); padding: 3px 10px;
+      border-radius: var(--radius-pill); display: inline-block; margin-bottom: 10px;
+    }
+
+    /* ── 결과 테이블 ── */
+    .res-wrap { overflow-x: auto; }
+    table.res {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+    }
+    table.res th {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      padding: 6px 10px; text-align: right; border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+    table.res th:first-child { text-align: left; min-width: 110px; }
+    table.res td {
+      padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--border-light);
+      font-family: Arial, sans-serif; white-space: nowrap;
+    }
+    table.res td:first-child {
+      text-align: left; font-family: "KoreanOnly", Arial, sans-serif;
+      font-size: 12.5px; color: var(--muted);
+    }
+    /* 행 유형 */
+    table.res tr.r-main td { font-weight: 700; color: var(--text); font-size: 13.5px; }
+    table.res tr.r-sub td:first-child { padding-left: 22px; font-size: 12px; }
+    table.res tr.r-sub td:first-child::before { content: '└ '; color: var(--border); }
+    table.res tr.r-total { border-top: 2px solid var(--border); }
+    table.res tr.r-total td { font-weight: 700; font-size: 14px; }
+    table.res tr.r-rate td { font-size: 12px; color: var(--muted); }
+    table.res tr.r-rate td:first-child { padding-left: 22px; }
+
+    /* 컬럼 색상 */
+    .th-cum  { color: var(--primary) !important; }
+    .th-prev { color: #888 !important; }
+    .th-cur  { color: var(--teal) !important; }
+
+    /* 값 색상 */
+    .pos { color: var(--success) !important; font-weight: 700; }
+    .neg { color: var(--danger)  !important; font-weight: 700; }
+
+    /* POC */
+    .poc-row {
+      background: var(--primary-light); border-radius: 14px;
+      padding: 12px 16px; margin: 0 0 8px;
+      display: flex; justify-content: space-between; align-items: center;
+      border: 1.5px solid var(--teal-light);
+    }
+    .poc-label { font-size: 13px; font-weight: 700; color: var(--primary); }
+    .poc-val   { font-size: 22px; font-weight: 700; color: var(--primary); font-family: Arial, sans-serif; }
+
+    /* EAC */
+    .eac-block {
+      margin-top: 0; padding: 13px 16px;
+      background: transparent; border-radius: 0;
+      border: none; border-top: 1px solid var(--border-light);
+      border-bottom: 1px solid var(--border-light);
+    }
+    .eac-title { font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+    .eac-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--border-light); font-size: 12.5px; }
+    .eac-row:last-child { border-bottom: none; }
+    .eac-label { color: var(--muted); }
+    .eac-val   { font-family: Arial, sans-serif; font-weight: 600; color: var(--text); }
+    .eac-row.eac-main .eac-label { font-weight: 700; color: var(--primary); }
+    .eac-row.eac-main .eac-val   { font-weight: 700; color: var(--primary); font-size: 14px; }
+    .eac-sub .eac-label { padding-left: 12px; font-size: 12px; }
+    .eac-sub .eac-label::before { content: '└ '; color: var(--border); }
+
+    /* 손실충당금 */
+    .loss-block {
+      display: none; margin-top: 12px;
+      background: var(--danger-light); border-radius: 14px;
+      padding: 13px 16px; border: 1.5px solid #f5c6c6;
+    }
+    .loss-title { font-size: 12px; font-weight: 700; color: var(--danger); margin-bottom: 8px; }
+    .loss-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(217,59,59,0.12); font-size: 12.5px; }
+    .loss-row:last-of-type { border-bottom: none; }
+    .loss-label { color: var(--danger); }
+    .loss-label.b { font-weight: 700; }
+    .loss-val { font-family: Arial, sans-serif; font-weight: 700; color: var(--danger); }
+
+    /* alert */
+    .alert { margin-top: 12px; padding: 10px 14px; border-radius: 12px; font-size: 12px; display: none; line-height: 1.5; }
+    .alert.warn { background: var(--danger-light); color: var(--danger); border: 1.5px solid #f5c6c6; display: block; }
+    .alert.info { background: var(--success-light); color: var(--success); border: 1.5px solid #b2dfc9; display: block; }
+
+    /* 하이라이트 */
+    .field-highlight {
+      background: #ffec6e;
+      border-radius: var(--radius-input);
+      transition: background .2s;
+    }
+    [data-needs] { transition: background .15s; }
+    [data-needs]:hover { background: var(--teal-light); border-radius: 6px; }
+
+    /* 주석 */
+    .note { margin-top: 16px; font-size: 11px; color: #8AACAA; line-height: 1.85; }
+
+    @keyframes pulseGrow {
+      0%   { transform: scale(1);      box-shadow: 0 2px 8px rgba(0,122,110,0.10); }
+      50%  { transform: scale(1.005);  box-shadow: 0 4px 12px rgba(0,122,110,0.15); }
+      100% { transform: scale(1);      box-shadow: 0 2px 8px rgba(0,122,110,0.10); }
+    }
+    .formula-box { cursor: default; }
+    .formula-box:hover { animation: pulseGrow 1.8s ease-in-out infinite; }
+    .footer { margin-top: 18px; font-size: 11px; color: var(--muted); text-align: center; border-top: 1px solid var(--border-light); padding-top: 12px; }
+
+    /* ── SECTION BLOCKS ── */
+    .section-block {
+      background: #fff;
+      border-radius: 18px;
+      border: 1.5px solid var(--border-light);
+      box-shadow: var(--shadow-card);
+      padding: 28px 30px 24px;
+      margin-bottom: 32px;
+    }
+    .section-intro {
+      font-size: 17px; font-weight: 700; color: var(--primary-dark);
+      margin-bottom: 20px;
+      padding-left: 12px;
+      border-left: 4px solid var(--teal);
+      line-height: 1.4;
+    }
+
+    /* ── FLOW DIAGRAM ── */
+    .flow-wrap {
+      display: flex; align-items: center; gap: 0;
+      overflow-x: auto; padding: 8px 0 16px;
+      margin-bottom: 14px;
+      /* 흐름 강조 연결선 배경 */
+      position: relative;
+    }
+
+    /* 스텝 박스 */
+    .flow-box {
+      flex: 1; min-width: 120px;
+      border-radius: 14px; padding: 12px 10px;
+      border: 2px solid var(--border);
+      display: flex; flex-direction: column; justify-content: center;
+      cursor: default;
+      position: relative;
+      transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease, background .25s ease;
+      z-index: 1;
+    }
+    /* 입장 애니메이션 */
+    .flow-box { animation: flowFadeIn .5s ease both; }
+    .flow-box:nth-child(1) { animation-delay: .05s; }
+    .flow-box:nth-child(3) { animation-delay: .2s; }
+    .flow-box:nth-child(5) { animation-delay: .35s; }
+    .flow-box:nth-child(7) { animation-delay: .5s; }
+    .flow-box:nth-child(9) { animation-delay: .65s; }
+    @keyframes flowFadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 호버 강조 */
+    .flow-box:hover {
+      transform: translateY(-2px) scale(1.005);
+      box-shadow: 0 6px 16px rgba(0,122,110,0.14);
+      border-color: var(--teal);
+      z-index: 3;
+    }
+    /* 다른 박스가 호버될 때 나머지 흐리게 */
+    .flow-wrap:has(.flow-box:hover) .flow-box:not(:hover) {
+      opacity: 0.75;
+      transform: scale(0.995);
+    }
+    .flow-wrap:has(.flow-box:hover) .flow-connector:not(.flow-connector--active) {
+      opacity: 0.35;
+    }
+
+    .flow-box--green {
+      background: #E6F4F2;
+      border-color: var(--border);
+    }
+    .flow-box--teal {
+      background: #E6F4F2;
+      border-color: var(--border);
+    }
+    .flow-box--accent {
+      background: #E6F4F2;
+      border-color: var(--border);
+    }
+    .flow-box__step {
+      font-size: 9.5px; font-weight: 700; color: #fff;
+      background: var(--teal); border-radius: 20px;
+      padding: 1px 8px; display: inline-block;
+      margin: 0 auto 7px; letter-spacing: .04em;
+    }
+    .flow-box--accent .flow-box__step { background: var(--primary-dark); }
+    .flow-box__title {
+      font-size: 12px; font-weight: 700; color: var(--primary-dark);
+      margin-bottom: 5px; text-align: center;
+    }
+    .flow-box__desc {
+      font-size: 11px; color: var(--muted); line-height: 1.55; text-align: center;
+    }
+    .flow-box__sub {
+      font-size: 10px; color: #5a9090; margin-top: 4px; line-height: 1.5; text-align: center;
+    }
+    .flow-rate {
+      display: inline-block;
+      background: rgba(0,122,110,0.12);
+      color: var(--primary-dark);
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      box-shadow: 0 1px 4px rgba(0,90,82,0.18), inset 0 1px 2px rgba(255,255,255,0.6);
+      font-size: inherit;
+    }
+
+    /* 연결 커넥터 */
+    .flow-connector {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-width: 52px; flex-shrink: 0;
+      gap: 4px; position: relative; z-index: 2;
+      transition: opacity .25s;
+    }
+    .flow-connector__track {
+      width: 100%; height: 3px;
+      background: linear-gradient(90deg, var(--teal), var(--primary-dark));
+      border-radius: 2px; position: relative;
+    }
+    /* 흐르는 점 애니메이션 */
+    .flow-connector__track::after {
+      content: '';
+      position: absolute; top: -3px; left: -6px;
+      width: 9px; height: 9px;
+      background: var(--teal); border-radius: 50%;
+      box-shadow: 0 0 6px rgba(0,168,150,0.7);
+      animation: flowDot 2s linear infinite;
+    }
+    .flow-connector:nth-of-type(2) .flow-connector__track::after { animation-delay: .66s; }
+    .flow-connector:nth-of-type(4) .flow-connector__track::after { animation-delay: 1.33s; }
+    @keyframes flowDot {
+      0%   { left: -6px; opacity: 0; }
+      10%  { opacity: 1; }
+      90%  { opacity: 1; }
+      100% { left: calc(100% - 3px); opacity: 0; }
+    }
+    .flow-connector__arrow {
+      width: 0; height: 0;
+      border-top: 7px solid transparent;
+      border-bottom: 7px solid transparent;
+      border-left: 10px solid var(--primary-dark);
+      margin-top: -1px; flex-shrink: 0;
+      align-self: center;
+    }
+    .flow-connector__label {
+      font-size: 9.5px; font-weight: 700; color: var(--primary-dark);
+      text-align: center; line-height: 1.4; white-space: nowrap;
+      padding: 2px 4px; border-radius: 6px;
+      text-shadow: 0 1px 4px rgba(0,90,82,0.25), 0 0 8px rgba(0,168,150,0.15);
+    }
+    .flow-connector__label span { font-weight: 400; color: var(--muted); display: block;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+
+    .krw-note {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--primary-light); border: 1px solid var(--teal-light);
+      border-radius: 10px; padding: 10px 16px;
+      font-size: 13px; color: var(--text); line-height: 1.6;
+    }
+    .krw-note__icon { font-size: 18px; flex-shrink: 0; }
+
+    /* ── FACTOR CARDS (flip) ── */
+    .factor-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 900px) { .factor-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 600px) { .factor-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .factor-card {
+      position: relative; height: 340px;
+      cursor: default;
+      perspective: 900px;
+    }
+    .factor-front,
+    .factor-back {
+      position: absolute; inset: 0;
+      border-radius: 14px;
+      padding: 18px 16px;
+      display: flex; flex-direction: column; justify-content: center;
+      backface-visibility: hidden;
+      will-change: clip-path, opacity;
+      transition: none;
+    }
+    .factor-front {
+      color: #fff;
+      text-align: center;
+      clip-path: inset(0 0 0 0);
+      opacity: 1;
+      z-index: 2;
+    }
+    /* 카드별 개별 색상 */
+    .factor-card--1 .factor-front { background: linear-gradient(135deg, #1A6B5A, #00A896); }
+    .factor-card--2 .factor-front { background: linear-gradient(135deg, #2E5FA3, #5B9BD5); }
+    .factor-card--3 .factor-front { background: linear-gradient(135deg, #6B3A8C, #A067C4); }
+    .factor-card--4 .factor-front { background: linear-gradient(135deg, #8C4A1A, #D4874E); }
+    /* 뒷면 상단 보더도 카드별 색상 */
+    .factor-card--1 .factor-back { border-color: #00A896; }
+    .factor-card--2 .factor-back { border-color: #5B9BD5; }
+    .factor-card--3 .factor-back { border-color: #A067C4; }
+    .factor-card--4 .factor-back { border-color: #D4874E; }
+    .factor-back {
+      background: #fff;
+      border: 2px solid var(--teal-light);
+      color: var(--text);
+      clip-path: inset(0 100% 0 0);
+      opacity: 0;
+      z-index: 1;
+      justify-content: flex-start;
+      overflow-y: auto;
+    }
+    /* Shutter Out Horizontal — front 닫힘, back 열림 */
+    .factor-card.flipped .factor-front {
+      animation: shutterClose .35s ease-in forwards;
+    }
+    .factor-card.flipped .factor-back {
+      animation: shutterOpen .35s ease-out .18s forwards;
+    }
+    .factor-card.unflipping .factor-front {
+      animation: shutterOpen .3s ease-out .15s forwards;
+    }
+    .factor-card.unflipping .factor-back {
+      animation: shutterClose .3s ease-in forwards;
+    }
+    @keyframes shutterClose {
+      0%   { clip-path: inset(0 0%  0 0%);  opacity: 1; }
+      100% { clip-path: inset(0 50% 0 50%); opacity: 0; }
+    }
+    @keyframes shutterOpen {
+      0%   { clip-path: inset(0 50% 0 50%); opacity: 0; }
+      100% { clip-path: inset(0 0%  0 0%);  opacity: 1; }
+    }
+
+    .factor-num {
+      font-size: 32px; font-weight: 700; opacity: .9;
+      line-height: 1; margin-bottom: 6px; font-family: Arial, sans-serif;
+    }
+    .factor-name {
+      font-size: 15px; font-weight: 700; line-height: 1.3;
+    }
+    .factor-hint {
+      font-size: 10.5px; opacity: .65; margin-top: 8px;
+    }
+    .factor-back__title {
+      font-size: 13px; font-weight: 700; color: var(--primary-dark);
+      margin-bottom: 8px;
+    }
+    .factor-back__body {
+      font-size: 12.5px; line-height: 1.65; color: var(--text);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-center">
+      <h1>🏗️ 건설회계 결산 로직의 이해</h1>
+      <div class="desc">진행률 기반 매출/매출이익 산출</div>
+    </div>
+    <div class="badge">v6.0</div>
+  </header>
+
+  <!-- 공지 도입부 -->
+  <div style="background:#fff;border:1.5px solid var(--border-light);border-left:5px solid var(--teal);border-radius:14px;padding:20px 26px;margin-bottom:24px;">
+    <div style="font-size:15px;color:#1A2E2C;line-height:2;">
+      우리 회사의 결산 로직과 현장에서 실적 추정 시 놓치기 쉬운 주요 고려사항을 정리하여 공유드립니다.<br>
+      본 가이드를 통해 각 현장에서 보다 정교한 <strong style="background:#FFF176;padding:1px 4px;border-radius:3px;color:#1A2E2C;">실적 관리</strong>가 이루어질 수 있도록 적극 활용해 주시기 바랍니다.
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 1 : 결산 방식
+  ══════════════════════════════════════════ -->
+  <div class="section-block">
+    <div class="section-intro">우리 회사의 각 현장 실적은 <strong style="background:#FFF176;padding:1px 4px;border-radius:3px;color:#1A2E2C;">진행률 기반</strong>으로 산출되며, 이는 공사의 진척 정도에 따라 수익(매출)과 비용(원가)를 인식하는 방식입니다.</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+      <!-- 왼쪽: 산출 공식 박스들 -->
+      <div style="display:flex;flex-direction:column;gap:10px;">
+
+        <!-- ① 진행률이란? -->
+        <div class="formula-box" style="background:#E6F4F2;border:1.5px solid #C8DDD9;border-left:4px solid #007A6E;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px rgba(30,80,160,0.18),0 1px 4px rgba(30,80,160,0.10);flex:1;">
+          <span style="font-size:13px;font-weight:700;color:#005C52;background:#fff;padding:3px 12px;border-radius:20px;white-space:nowrap;align-self:flex-start;">① 진행률이란?</span>
+          <span style="font-size:12.5px;color:#1A2E2C;line-height:1.7;">진행률이란 전체 공사 과정에서 현재 어느 정도 공사가 수행되었는지를 나타내는 지표입니다.</span>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="font-size:12.5px;font-weight:700;color:#5A7472;white-space:nowrap;">당월 누적 진행률</span>
+            <span style="color:#5A7472;font-weight:700;font-size:14px;flex-shrink:0;">=</span>
+            <div style="display:inline-flex;flex-direction:column;align-items:center;flex-shrink:0;">
+              <span style="font-weight:700;font-size:13px;color:#1A2E2C;border-bottom:2px solid #007A6E;padding-bottom:2px;">당월말 누적 공사 원가</span>
+              <span style="font-weight:700;font-size:13px;color:#1A2E2C;padding-top:2px;">총 예정원가</span>
+            </div>
+            <span style="font-size:11.5px;font-weight:700;color:#5A7472;white-space:nowrap;">(하자보수비, 금융비용 제외)</span>
+          </div>
+        </div>
+
+        <!-- ② 매출액 -->
+        <div class="formula-box" style="background:#E6F4F2;border:1.5px solid #C8DDD9;border-left:4px solid #007A6E;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px rgba(30,80,160,0.18),0 1px 4px rgba(30,80,160,0.10);flex:1;">
+          <span style="font-size:13px;font-weight:700;color:#005C52;background:#fff;padding:3px 12px;border-radius:20px;white-space:nowrap;align-self:flex-start;">② 매출액</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12.5px;font-weight:700;color:#5A7472;white-space:nowrap;">당월 누적 매출액</span>
+            <span style="color:#5A7472;font-weight:700;font-size:14px;">:</span>
+            <span style="font-weight:700;font-size:13px;white-space:nowrap;">당월말 기준 총도급금액 × 당월 누적 진행률</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12.5px;font-weight:700;color:#5A7472;white-space:nowrap;">당월 매출</span>
+            <span style="color:#5A7472;font-weight:700;font-size:14px;">=</span>
+            <span style="font-weight:700;font-size:13px;white-space:nowrap;">당월 누적 매출 − 전월 누적 매출</span>
+          </div>
+          <div style="font-size:11.5px;color:#005C52;font-weight:600;line-height:1.6;background:#FFFBE6;border-radius:7px;padding:7px 10px;border:1px solid #FFE58F;">
+            📌 현장의 당월 실적은 당월 누적에서 전월 누적을 차감하는 방식으로 산출해야 함을 기억해주세요.
+          </div>
+        </div>
+
+        <!-- ③ 공사원가 -->
+        <div class="formula-box" style="background:#E6F4F2;border:1.5px solid #C8DDD9;border-left:4px solid #007A6E;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px rgba(30,80,160,0.18),0 1px 4px rgba(30,80,160,0.10);flex:1;">
+          <span style="font-size:13px;font-weight:700;color:#005C52;background:#fff;padding:3px 12px;border-radius:20px;white-space:nowrap;align-self:flex-start;">③ 공사원가</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12.5px;font-weight:700;color:#5A7472;white-space:nowrap;">당월 공사원가</span>
+            <span style="color:#5A7472;font-weight:700;font-size:14px;">=</span>
+            <span style="font-weight:700;font-size:13px;white-space:nowrap;">당월말 누적공사원가 − 전월말 누적 공사원가</span>
+          </div>
+        </div>
+
+        <!-- ④ 매출이익 -->
+        <div class="formula-box" style="background:#E6F4F2;border:1.5px solid #C8DDD9;border-left:4px solid #007A6E;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px rgba(30,80,160,0.18),0 1px 4px rgba(30,80,160,0.10);flex:1;">
+          <span style="font-size:13px;font-weight:700;color:#005C52;background:#fff;padding:3px 12px;border-radius:20px;white-space:nowrap;align-self:flex-start;">④ 매출이익</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12.5px;font-weight:700;color:#5A7472;white-space:nowrap;">당월 매출이익</span>
+            <span style="color:#5A7472;font-weight:700;font-size:14px;">=</span>
+            <span style="font-weight:700;font-size:13px;white-space:nowrap;">당월 매출 − 당월 공사원가 − 하자보수비 − 금융비용</span>
+          </div>
+          <div style="font-size:11.5px;color:#005C52;font-weight:600;line-height:1.6;background:#FFFBE6;border-radius:7px;padding:7px 10px;border:1px solid #FFE58F;">
+            📌 진행률 산식에는 제외했던 하자보수비와 금융비용을 이익 계산 시 별도로 차감하여 실제 현장의 매출이익이 확정됩니다.
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 오른쪽: 핵심 개념 강조 -->
+      <div class="formula-box" style="background:linear-gradient(135deg,#005C52,#007A6E);border-radius:12px;padding:32px 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 4px 14px rgba(30,80,160,0.18),0 1px 4px rgba(30,80,160,0.10);">
+        <span style="font-size:28px;margin-bottom:12px;">⭐</span>
+        <div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:14px;letter-spacing:0.05em;">매출 계산 시</div>
+
+        <!-- X / O 비교 -->
+        <div style="width:100%;display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+          <!-- 투입 ÷ 원가율 → X -->
+          <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(200,50,50,0.2);border:1.5px solid rgba(255,100,100,0.35);border-radius:10px;padding:12px 16px;min-height:62px;">
+            <span style="font-size:18px;font-weight:700;color:rgba(255,180,180,0.85);">투입 ÷ 원가율</span>
+            <span style="font-size:22px;font-weight:900;color:#ff6b6b;font-family:Arial,sans-serif;">X</span>
+          </div>
+          <!-- 계약고 × 진행률 → O -->
+          <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(30,200,120,0.22);border:1.5px solid rgba(100,220,150,0.45);border-radius:10px;padding:12px 16px;min-height:62px;">
+            <span style="font-size:18px;font-weight:700;color:#fff;">계약고 × 진행률</span>
+            <span style="font-size:22px;font-weight:900;color:#6be8a0;font-family:Arial,sans-serif;">O</span>
+          </div>
+        </div>
+
+        <div style="font-size:14px;font-weight:700;color:#fff;line-height:1.8;border-top:1px solid rgba(255,255,255,0.2);padding-top:14px;width:100%;text-align:center;">
+          원가 투입이 많다고 매출이 늘어나는 것이 아니라,<br>공사 진행률이 높아질수록 매출이 인식됩니다.
+        </div>
+        <div style="font-size:12px;color:rgba(255,255,200,0.85);line-height:1.7;background:rgba(0,0,0,0.18);border-radius:8px;padding:10px 14px;margin-top:10px;width:100%;text-align:left;">
+          <span style="display:inline-flex;gap:5px;align-items:flex-start;"><span style="flex-shrink:0;">⚠️</span><span>단순 투입 ÷ 원가율로 계산 시, 현장 원가율이 변동되거나 금융비용이 있는 현장은<br>매출 왜곡이 발생할 수 있습니다.</span></span>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 2 : 결산 체크포인트
+  ══════════════════════════════════════════ -->
+  <div class="section-block">
+    <div class="section-intro"><span style="color:#E88080;">✔</span> 실적 추정, 결산 시 놓치기 쉬운 체크 포인트</div>
+    <div style="font-size:14px;font-weight:700;color:var(--muted);margin-bottom:18px;margin-top:-10px;">정확한 결산을 위해 아래 항목들을 검토해주세요.</div>
+
+    <div class="factor-grid" style="grid-template-columns:repeat(6,1fr);">
+
+      <!-- 1. 마감 해제 후 투입 -->
+      <div class="factor-card factor-card--4" onmouseenter="flipCard(this)" onmouseleave="unflipCard(this)">
+        <div class="factor-front">
+          
+          <div class="factor-name">마감 해제 후 투입</div>
+          <div class="factor-hint">커서를 올려 상세 보기 →</div>
+        </div>
+        <div class="factor-back" style="justify-content:center;">
+          <div class="factor-back__title">마감 해제 후 투입</div>
+          <div class="factor-back__body" style="font-size:11.5px;">
+            <div style="line-height:1.7;margin-bottom:10px;">
+              당월 회계 마감 후 <strong>마감을 해제</strong>하고 추가 투입한 비용은 해당 월 실적이 이미 확정된 상태이므로, 당월이 아닌 <strong style="color:#D93B3B;">익월 실적에 포함</strong>됩니다.
+            </div>
+            <div style="background:#E6F4F2;border-radius:7px;padding:7px 10px;font-size:11px;line-height:1.6;">
+              <strong>예)</strong> 3월 마감 해제 후 투입된 비용 → <strong>4월 실적</strong>에 포함
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 제작기자재 진행률 인식 -->
+      <div class="factor-card factor-card--2" onmouseenter="flipCard(this)" onmouseleave="unflipCard(this)">
+        <div class="factor-front">
+          
+          <div class="factor-name">제작기자재<br>진행률 인식</div>
+          <div class="factor-hint">커서를 올려 상세 보기 →</div>
+        </div>
+        <div class="factor-back">
+          <div class="factor-back__title">제작기자재 진행률 인식</div>
+          <div class="factor-back__body" style="font-size:11px;">
+            <div style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid #E4EFED;line-height:1.65;">
+              단순히 인보이스나 세금계산서 발행 금액 기준으로 투입 인식 <strong style="color:#D93B3B;">✕</strong><br>
+              실제 <strong>제작 공정률에 따라</strong> 투입비를 인식합니다.
+            </div>
+            <div style="background:#E6F4F2;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;color:#005C52;margin-bottom:6px;text-align:center;">Min( 단계별 상한 공정률, 제작공정률 × 단계별 가중치 )</div>
+            <div style="font-size:10.5px;color:#5A7472;margin-bottom:4px;font-weight:700;">📌 계산 예시 — $5M · 원자재 확보 완료 · 공정률 42%</div>
+            <table style="width:100%;border-collapse:collapse;font-size:10px;text-align:center;margin-bottom:5px;">
+              <thead><tr style="background:#FEF8EC;">
+                <th style="padding:2px 4px;border:1px solid #F0D98A;color:#7A5200;text-align:left;">단계</th>
+                <th style="padding:2px 4px;border:1px solid #F0D98A;color:#7A5200;">상한</th>
+                <th style="padding:2px 4px;border:1px solid #F0D98A;color:#7A5200;">가중치</th>
+              </tr></thead>
+              <tbody>
+                <tr><td style="padding:2px 4px;border:1px solid #F0D98A;text-align:left;color:#5A7472;">도면 승인</td><td style="padding:2px 4px;border:1px solid #F0D98A;">20%</td><td style="padding:2px 4px;border:1px solid #F0D98A;">0.9</td></tr>
+                <tr style="background:#FEF8EC;font-weight:700;"><td style="padding:2px 4px;border:1px solid #E6A817;text-align:left;color:#7A5200;">✓ 원자재 확보</td><td style="padding:2px 4px;border:1px solid #E6A817;color:#7A5200;">40%</td><td style="padding:2px 4px;border:1px solid #E6A817;color:#7A5200;">0.9</td></tr>
+                <tr><td style="padding:2px 4px;border:1px solid #F0D98A;text-align:left;color:#5A7472;">중간 제작 검수</td><td style="padding:2px 4px;border:1px solid #F0D98A;">70%</td><td style="padding:2px 4px;border:1px solid #F0D98A;">0.9</td></tr>
+                <tr><td style="padding:2px 4px;border:1px solid #F0D98A;text-align:left;color:#5A7472;">최종 제작 검수</td><td style="padding:2px 4px;border:1px solid #F0D98A;">80%</td><td style="padding:2px 4px;border:1px solid #F0D98A;">0.9</td></tr>
+                <tr><td style="padding:2px 4px;border:1px solid #F0D98A;text-align:left;color:#5A7472;">제작국 선적</td><td style="padding:2px 4px;border:1px solid #F0D98A;">90%</td><td style="padding:2px 4px;border:1px solid #F0D98A;">1.0</td></tr>
+                <tr><td style="padding:2px 4px;border:1px solid #F0D98A;text-align:left;color:#5A7472;">현장 도착</td><td style="padding:2px 4px;border:1px solid #F0D98A;">95%</td><td style="padding:2px 4px;border:1px solid #F0D98A;">1.0</td></tr>
+                <tr><td style="padding:2px 4px;border:1px solid #F0D98A;text-align:left;color:#5A7472;">설치/시운전</td><td style="padding:2px 4px;border:1px solid #F0D98A;">100%</td><td style="padding:2px 4px;border:1px solid #F0D98A;">1.0</td></tr>
+              </tbody>
+            </table>
+            <div style="background:#FEF8EC;border:1px solid #F0D98A;border-radius:5px;padding:4px 7px;font-size:10.5px;line-height:1.7;color:#3A3A3A;">
+              42% × 0.9 = <strong>37.8%</strong> &nbsp;·&nbsp; Min(40%, 37.8%) = <strong>37.8%</strong> &nbsp;·&nbsp; $5M × 37.8% = <strong style="color:#7A5200;">$1,890,000</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. JV 현장 투입 산출 -->
+      <div class="factor-card factor-card--3" onmouseenter="flipCard(this)" onmouseleave="unflipCard(this)">
+        <div class="factor-front">
+          
+          <div class="factor-name">JV 현장<br>투입 산출</div>
+          <div class="factor-hint">커서를 올려 상세 보기 →</div>
+        </div>
+        <div class="factor-back">
+          <div class="factor-back__title">JV 현장 투입 산출</div>
+          <div class="factor-back__body" style="font-size:11.5px;">
+            <div style="margin-bottom:7px;padding-bottom:7px;border-bottom:1px solid #E4EFED;line-height:1.65;">
+              전체 JV 투입비를 <strong>당사 지분율만큼 배부</strong>하고, 여기에 <strong>당사 단독 투입분을 추가</strong>하여 최종 투입 원가가 산출됩니다.
+            </div>
+            <div style="font-size:10.5px;color:#5A7472;margin-bottom:4px;">예) 현대건설 60% · 삼성물산 40% · JV 합계 100억 투입</div>
+            <table style="width:100%;border-collapse:collapse;font-size:9.5px;text-align:center;margin-bottom:6px;">
+              <thead><tr style="background:#FEF8EC;">
+                <th style="padding:2px 3px;border:1px solid #F0D98A;color:#7A5200;">구분</th>
+                <th style="padding:2px 3px;border:1px solid #F0D98A;color:#7A5200;">지분율</th>
+                <th style="padding:2px 3px;border:1px solid #F0D98A;color:#7A5200;">JV 배부</th>
+                <th style="padding:2px 3px;border:1px solid #F0D98A;color:#7A5200;">단독 투입</th>
+                <th style="padding:2px 3px;border:1px solid #F0D98A;color:#7A5200;">최종 인식</th>
+              </tr></thead>
+              <tbody>
+                <tr>
+                  <td style="padding:2px 3px;border:1px solid #F0D98A;">현대건설</td>
+                  <td style="padding:2px 3px;border:1px solid #F0D98A;">60%</td>
+                  <td style="padding:2px 3px;border:1px solid #F0D98A;">60억</td>
+                  <td style="padding:2px 3px;border:1px solid #F0D98A;">20억</td>
+                  <td style="padding:2px 3px;border:1px solid #F0D98A;font-weight:700;color:#7A5200;">80억</td>
+                </tr>
+                <tr>
+                  <td style="padding:2px 3px;border:1px solid #F0D98A;">삼성물산</td>
+                  <td style="padding:2px 3px;border:1px solid #F0D98A;">40%</td>
+                  <td style="padding:2px 3px;border:1px solid #F0D98A;">40억</td>
+                  <td style="padding:2px 3px;border:1px solid #F0D98A;">5억</td>
+                  <td style="padding:2px 3px;border:1px solid #F0D98A;font-weight:700;color:#7A5200;">45억</td>
+                </tr>
+              </tbody>
+            </table>
+            <div style="background:#E6F4F2;border-radius:7px;padding:6px 9px;font-size:11px;line-height:1.6;color:#1A2E2C;">
+              JV 배부액 + <strong>당사 단독 투입분</strong> = 최종 인식 원가
+            </div>
+            <div style="margin-top:7px;background:#FEF8EC;border:1px solid #F0D98A;border-radius:7px;padding:6px 9px;font-size:10.5px;line-height:1.65;color:#7A5200;">
+              ※ JV 현장의 경우 개별 현장 계약 조건에 따라 투입 산출 로직이 상이할 수 있으므로, 자세한 사항은 담당 현장 원가 담당자에게 문의 부탁드립니다.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. 기간인식 비용 관리 -->
+      <div class="factor-card factor-card--1" onmouseenter="flipCard(this)" onmouseleave="unflipCard(this)">
+        <div class="factor-front">
+          
+          <div class="factor-name">기간인식<br>비용 관리</div>
+          <div class="factor-hint">커서를 올려 상세 보기 →</div>
+        </div>
+        <div class="factor-back">
+          <div class="factor-back__title">기간인식 비용 관리</div>
+          <div class="factor-back__body" style="font-size:11.5px;">
+            <div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #E4EFED;line-height:1.65;">
+              공사 보험료나 선급 임차료 등 지불되는 시점에 전액 비용으로 인식하지 않고 보험 기간이나 임차 기간에 걸쳐 <strong>안분하여 인식</strong>하는 비용들이 있습니다.<br>
+              이렇게 기간에 따라 인식하는 비용들은 결산 시 <strong>특히 주의가 필요</strong>합니다.
+            </div>
+            <div style="background:#FEF0F0;border:1px solid #F5C6C6;border-radius:7px;padding:7px 10px;font-size:11px;line-height:1.7;color:#1A2E2C;margin-bottom:8px;">
+              <strong style="color:#D93B3B;">✕ 잘못된 처리</strong><br>
+              보험료 12억 납부 → 당월에 12억 전액 비용 처리
+            </div>
+            <div style="background:#E6F4F2;border-radius:7px;padding:7px 10px;font-size:11px;line-height:1.7;color:#1A2E2C;">
+              <strong style="color:#005C52;">✓ 올바른 처리</strong><br>
+              공사기간 24개월 기준 → 매월 <strong>0.5억씩 안분</strong> 인식
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. 하자보수비·금융비용 -->
+      <div class="factor-card factor-card--3" style="--card-color:#6B3A8C;" onmouseenter="flipCard(this)" onmouseleave="unflipCard(this)">
+        <div class="factor-front" style="background:linear-gradient(135deg,#1A5276,#2980B9);">
+          
+          <div class="factor-name">하자보수비<br>·금융비용</div>
+          <div class="factor-hint">커서를 올려 상세 보기 →</div>
+        </div>
+        <div class="factor-back" style="border-color:#2980B9;">
+          <div class="factor-back__title">하자보수비 · 금융비용</div>
+          <div class="factor-back__body" style="font-size:11.5px;">
+            <div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #E4EFED;line-height:1.65;">
+              진행률(매출) 계산 시에는 <strong>제외</strong>되지만, 최종 이익(원가) 산정에는 <strong>반드시 포함</strong>되어야 합니다.
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+              <div style="background:#FEF0F0;border:1px solid #F5C6C6;border-radius:7px;padding:6px 8px;font-size:11px;text-align:center;line-height:1.6;">
+                <div style="font-weight:700;color:#D93B3B;margin-bottom:2px;">진행률 산출</div>
+                <div style="color:#5A7472;">하자·금융비용<br><strong style="color:#D93B3B;">제외</strong></div>
+              </div>
+              <div style="background:#E6F4F2;border:1px solid #C8DDD9;border-radius:7px;padding:6px 8px;font-size:11px;text-align:center;line-height:1.6;">
+                <div style="font-weight:700;color:#005C52;margin-bottom:2px;">원가 산정</div>
+                <div style="color:#5A7472;">하자·금융비용<br><strong style="color:#005C52;">포함</strong></div>
+              </div>
+            </div>
+            <div style="margin-bottom:6px;font-size:11px;font-weight:700;color:#1A2E2C;">💡 금융비용 산정 방식</div>
+            <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;">
+              <div style="background:#F0F4FF;border:1px solid #C5D0EE;border-radius:7px;padding:6px 9px;font-size:11px;line-height:1.6;color:#1A2E2C;">
+                <strong style="color:#1A5276;">착공 전 발생 금융비용</strong> : 진행률에 비례하여 누적 인식
+              </div>
+              <div style="background:#F5F0FF;border:1px solid #D0C5EE;border-radius:7px;padding:6px 9px;font-size:11px;line-height:1.6;color:#1A2E2C;">
+                <strong style="color:#6B3A8C;">착공 후 발생 금융비용</strong> : 실제 발생 금액 기준으로 인식
+              </div>
+            </div>
+            <div style="background:#E6F4F2;border-radius:7px;padding:6px 9px;font-size:11px;line-height:1.6;color:#1A2E2C;">
+              누락 시 매출이익이 <strong>과대 계상</strong>될 수 있으니 반드시 확인하세요.
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- 6. 토지대 (자체공사) -->
+      <div class="factor-card factor-card--1" style="--card-color:#1A6B5A;" onmouseenter="flipCard(this)" onmouseleave="unflipCard(this)">
+        <div class="factor-front" style="background:linear-gradient(135deg,#2E7D32,#66BB6A);">
+          
+          <div class="factor-name">토지대<br>(자체공사)</div>
+          <div class="factor-hint">커서를 올려 상세 보기 →</div>
+        </div>
+        <div class="factor-back" style="border-color:#66BB6A;">
+          <div class="factor-back__title">토지대 (자체공사)</div>
+          <div class="factor-back__body" style="font-size:11px;">
+            <div style="margin-bottom:7px;padding-bottom:7px;border-bottom:1px solid #E4EFED;line-height:1.65;">
+              자체공사는 분양을 목적으로 건물을 짓는 공사로, 부지 매입 비용인 <strong>토지대</strong>는 판매 목적 <strong>재고자산(용지)</strong>으로 분류됩니다.
+            </div>
+            <div style="background:#E8F5E9;border:1px solid #A5D6A7;border-radius:7px;padding:6px 9px;font-size:10.5px;font-weight:700;color:#2E7D32;margin-bottom:7px;text-align:center;">
+              토지대 투입 인식 = 총 토지대 × 진행률
+            </div>
+            <div style="font-size:10.5px;font-weight:700;color:#1A2E2C;margin-bottom:4px;">📌 자체공사 계약고 구조</div>
+            <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:7px;">
+              <div style="background:#F1F8E9;border:1px solid #C5E1A5;border-radius:6px;padding:5px 8px;font-size:10.5px;line-height:1.6;color:#1A2E2C;">
+                <strong style="color:#2E7D32;">총 계약고</strong> = 분양계약고 + 미분양계약고
+              </div>
+              <div style="background:#F1F8E9;border:1px solid #C5E1A5;border-radius:6px;padding:5px 8px;font-size:10px;line-height:1.65;color:#3A3A3A;">
+                <strong>분양계약고</strong> : 계약금~1차 중도금 이전 분양 물량<br>
+                <strong>미분양계약고</strong> : 1차 중도금 이후 분양 물량
+              </div>
+            </div>
+            <div style="font-size:10.5px;font-weight:700;color:#1A2E2C;margin-bottom:4px;">📌 매출 인식 방식</div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div style="background:#E8F5E9;border:1px solid #A5D6A7;border-radius:6px;padding:5px 8px;font-size:10px;line-height:1.65;color:#1A2E2C;">
+                <strong style="color:#2E7D32;">분양계약고</strong> : 분양계약고 × 진행률
+              </div>
+              <div style="background:#FFF8E1;border:1px solid #FFE082;border-radius:6px;padding:5px 8px;font-size:10px;line-height:1.65;color:#3A3A3A;">
+                <strong style="color:#F57F17;">미분양계약고</strong> : 준공 후 1차 중도금 이후 분양된 물량에 대해서만 매출 인식
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /factor-grid -->
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 3 : 시뮬레이터
+  ══════════════════════════════════════════ -->
+  <div class="section-block">
+    <div class="section-intro">🏗️ 현장 실적 시뮬레이터</div>
+    <div style="font-size:14px;font-weight:700;color:var(--muted);margin-bottom:10px;margin-top:-10px;">이제 근무하시는 현장의 매출을 구해볼까요?</div>
+    <div style="font-size:12px;color:#5A7472;line-height:1.7;background:#F2F7F6;border-radius:8px;padding:10px 14px;border:1px solid var(--border-light);margin-bottom:16px;">
+      ※ 본 시뮬레이터는 결산 로직을 약식으로 구현한 시뮬레이터로, 실제 결산 시 숫자와는 약간의 차이가 있을 수 있습니다.<br>
+      &nbsp;&nbsp;&nbsp;시뮬레이터 결과 값과 실제 실적이 크게 다른 경우, 제작기자재와 같은 회계 수정분개값이 반영되어 있을 수 있습니다.
+    </div>
+
+    <div class="layout">
+
+    <!-- ── 입력 카드 ── -->
+    <div class="card card-input">
+      <span class="card-title">현장 목표 원가율 입력</span>
+
+      <!-- 도급금액 -->
+      <div class="field" data-lbl="A">
+        <label><b style="color:var(--teal);">A</b> &nbsp;총 도급금액 (VAT별도)</label>
+        <div class="input-row">
+          <span class="unit">원</span>
+          <input type="text" id="contract" placeholder="0" oninput="fmt(this);calc()">
+        </div>
+      </div>
+
+      <hr class="divider">
+      <div class="sec-label">목표 원가율 설정</div>
+
+      <!-- 매출원가율 (입력) -->
+      <div class="field">
+        <label>매출원가율 (%)<span class="badge-tag badge-input">직접 입력</span></label>
+        <div class="input-row">
+          <span class="unit">%</span>
+          <input type="number" id="totalR" value="93.02" step="0.01" oninput="calc()">
+        </div>
+      </div>
+
+      <!-- 하자보수비율 -->
+      <div class="field" data-lbl="B">
+        <label><b style="color:var(--teal);">B</b> &nbsp;하자보수비율</label>
+        <select id="defectR" onchange="calc()">
+          <option value="0.23">0.23% (토목)</option>
+          <option value="0.46">0.46% (주거 外)</option>
+          <option value="0.72" selected>0.72% (주거)</option>
+          <option value="0.77">0.77% (주거/25년기준)</option>
+          <option value="0.16">0.16% (플랜트)</option>
+          <option value="0.56">0.56% (발전)</option>
+          <option value="0.21">0.21% (원자력)</option>
+          <option value="0.09">0.09% (송변전)</option>
+        </select>
+      </div>
+
+      <!-- 금융비용율 -->
+      <div class="field" data-lbl="C">
+        <label><b style="color:var(--teal);">C</b> &nbsp;금융비용 (%)</label>
+        <div class="input-row">
+          <span class="unit">%</span>
+          <input type="number" id="etcTotalR" value="0.3" step="0.01" oninput="calc()">
+        </div>
+      </div>
+
+      <!-- 공사원가율 (자동) -->
+      <div class="field" data-lbl="D">
+        <label><b style="color:var(--teal);">D</b> &nbsp;매출원가율 − 하자보수비율 − 금융비용 (%)<span class="badge-tag badge-auto">자동 산출</span></label>
+        <div class="input-row">
+          <span class="unit">%</span>
+          <input type="text" id="constR_disp" class="auto" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <hr class="divider">
+      <div class="sec-label">당월말 실적</div>
+
+      <!-- 당월말 누적 공사원가 -->
+      <div class="field" data-lbl="E">
+        <label style="color:var(--primary);"><b style="color:var(--teal);">E</b> &nbsp;당월말 누적 공사원가</label>
+        <div class="input-row">
+          <span class="unit">원</span>
+          <input type="text" id="actualC" placeholder="0" oninput="fmt(this);calc()">
+        </div>
+      </div>
+
+      <!-- 착공 전 금융비용 -->
+      <div class="field">
+        <label>착공 전 금융비용 (원)</label>
+        <div class="input-row">
+          <span class="unit">원</span>
+          <input type="text" id="etcPreAmt" placeholder="0" oninput="fmt(this);capEtc('pre');calc()">
+        </div>
+        <div id="etcPreMsg" style="font-size:11px;color:var(--danger);margin-top:3px;display:none;">⚠️ 금융비용 한도를 초과하여 한도액으로 조정되었습니다.</div>
+      </div>
+
+      <!-- 착공 후 금융비용 -->
+      <div class="field">
+        <label>착공 후 금융비용 (당월말 누계)</label>
+        <div class="input-row">
+          <span class="unit">원</span>
+          <input type="text" id="etcPostAmt" placeholder="0" oninput="fmt(this);capEtc('post');calc()">
+        </div>
+        <div id="etcPostMsg" style="font-size:11px;color:var(--danger);margin-top:3px;display:none;">⚠️ 금융비용 한도를 초과하여 한도액으로 조정되었습니다.</div>
+      </div>
+
+      <hr class="divider">
+      <div class="sec-label">전월말 실적</div>
+
+      <!-- 전월말 누계 매출 -->
+      <div class="field">
+        <label>전월말 누계 매출액</label>
+        <div class="input-row">
+          <span class="unit">원</span>
+          <input type="text" id="prevRev" placeholder="0" oninput="fmt(this);calc()">
+        </div>
+      </div>
+
+      <!-- 전월말 누계 원가 -->
+      <div class="field">
+        <label>전월말 누계 원가 <span style="font-weight:400;color:#9ab;">(하자보수비, 금융비용 포함)</span></label>
+        <div class="input-row">
+          <span class="unit">원</span>
+          <input type="text" id="prevCost" placeholder="0" oninput="fmt(this);calc()">
+        </div>
+      </div>
+
+    </div><!-- /입력 카드 -->
+
+    <!-- ── 결과 카드 ── -->
+    <div class="card card-result">
+      <span class="card-title">실적 추정 결과</span>
+
+      <!-- ① 당월말 진행률 -->
+      <div class="poc-row" data-lbl="G" style="margin-bottom:8px;align-items:flex-start;">
+        <span class="poc-label">① 당월말 진행률 (G)
+          <span style="display:block;font-size:11px;font-weight:400;color:var(--muted);margin-top:3px;">
+            = 당월말 누적 공사원가 <span id="desc_actual"></span> (<b style="color:var(--primary);">E</b>)<br>
+            ÷ 총예정공사원가 = A×D <span id="desc_eac_const"></span> (<b style="color:var(--primary);">F</b>)
+          </span>
+        </span>
+        <span class="poc-val" id="poc" style="min-width:80px;text-align:right;">0.00%</span>
+      </div>
+
+      <!-- EAC (① 과 ② 사이) -->
+      <div class="eac-block" style="margin-bottom:8px;">
+        <div class="eac-title">📋 총 예정원가 (EAC)</div>
+        <div class="eac-row eac-main">
+          <span class="eac-label">합계</span>
+          <span class="eac-val" id="eac">—</span>
+        </div>
+        <div class="eac-row eac-sub" data-needs="A,D" style="cursor:pointer;">
+          <span class="eac-label">공사원가 <span id="desc_eac_const_formula" style="font-size:10px;color:var(--muted);font-weight:400;"></span> (<b style="color:var(--primary);">A×D = F</b>)</span>
+          <span class="eac-val" id="eac_const">—</span>
+        </div>
+        <div class="eac-row eac-sub" data-needs="A,B" style="cursor:pointer;">
+          <span class="eac-label">하자보수비 <span id="desc_eac_defect_formula" style="font-size:10px;color:var(--muted);font-weight:400;"></span> (<b style="color:var(--primary);">A×B</b>)</span>
+          <span class="eac-val" id="eac_defect">—</span>
+        </div>
+        <div class="eac-row eac-sub" data-needs="A,C" style="cursor:pointer;">
+          <span class="eac-label">금융비용 <span id="desc_eac_etc_formula" style="font-size:10px;color:var(--muted);font-weight:400;"></span> (<b style="color:var(--primary);">A×C</b>)</span>
+          <span class="eac-val" id="eac_etc">—</span>
+        </div>
+        <div class="eac-row eac-main" style="margin-top:6px;border-top:1px solid var(--border-light);padding-top:6px;">
+          <span class="eac-label">최종 매출원가율</span>
+          <span class="eac-val" id="finalR">—</span>
+        </div>
+      </div>
+
+      <!-- ② 당월말 매출 -->
+      <div class="poc-row" style="margin-bottom:14px;align-items:flex-start;">
+        <span class="poc-label">② 당월말 매출
+          <span style="display:block;font-size:11px;font-weight:400;color:var(--muted);margin-top:3px;">
+            = 계약고 <span id="desc_contract"></span> (<b>A</b>) × 당월말 진행률 (<b>G</b>)
+          </span>
+        </span>
+        <span class="poc-val" id="cum_rev_summary" style="font-size:18px;min-width:80px;text-align:right;">—</span>
+      </div>
+
+      <!-- 손익 테이블 -->
+      <div class="res-wrap">
+        <table class="res">
+          <thead>
+            <tr>
+              <th></th>
+              <th class="th-cum">당월말 누계</th>
+              <th style="color:#aaa;font-size:11px;padding:6px 4px;">−</th>
+              <th class="th-prev">전월말 누계</th>
+              <th style="color:#aaa;font-size:11px;padding:6px 4px;">=</th>
+              <th class="th-cur">당월</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="r-main">
+              <td>매출액</td>
+              <td id="cum_rev">—</td>
+              <td></td>
+              <td id="prev_rev">—</td>
+              <td></td>
+              <td id="cur_rev">—</td>
+            </tr>
+            <tr class="r-main">
+              <td>매출원가</td>
+              <td id="cum_cost">—</td>
+              <td></td>
+              <td id="prev_cost">—</td>
+              <td></td>
+              <td id="cur_cost">—</td>
+            </tr>
+            <tr class="r-sub" data-needs="A,D,G" style="cursor:pointer;">
+              <td>공사원가 <span style="font-size:10px;color:var(--muted);font-weight:400;">(F×G)</span></td>
+              <td id="cum_const">—</td>
+              <td></td>
+              <td>—</td>
+              <td></td>
+              <td id="cur_const">—</td>
+            </tr>
+            <tr class="r-sub" data-needs="A,B,G" style="cursor:pointer;">
+              <td>하자보수비 <span style="font-size:10px;color:var(--muted);font-weight:400;">(A×B×G)</span></td>
+              <td id="cum_defect">—</td>
+              <td></td>
+              <td>—</td>
+              <td></td>
+              <td id="cur_defect">—</td>
+            </tr>
+            <tr class="r-sub" data-needs="A,C,G" style="cursor:pointer;">
+              <td>착공 전 금융비용 <span style="font-size:10px;color:var(--muted);font-weight:400;">(A×C×G)</span></td>
+              <td id="cum_etcPre">—</td>
+              <td></td>
+              <td>—</td>
+              <td></td>
+              <td id="cur_etcPre">—</td>
+            </tr>
+            <tr class="r-sub">
+              <td>착공 후 금융비용 (당월말 누계)</td>
+              <td id="cum_etcPost">—</td>
+              <td></td>
+              <td>—</td>
+              <td></td>
+              <td id="cur_etcPost">—</td>
+            </tr>
+            <tr class="r-sub" id="row_loss" style="display:none;">
+              <td style="color:var(--danger);">공사손실충당금 <span style="font-size:10px;font-weight:400;">(잔액)</span></td>
+              <td id="cum_loss" style="color:var(--danger);">—</td>
+              <td></td>
+              <td style="color:var(--muted);">—</td>
+              <td></td>
+              <td id="cur_loss" style="color:var(--danger);">—</td>
+            </tr>
+            <tr class="r-total">
+              <td>매출이익</td>
+              <td id="cum_profit">—</td>
+              <td></td>
+              <td id="prev_profit">—</td>
+              <td></td>
+              <td id="cur_profit">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 손실충당금 -->
+      <div id="lossSection" class="loss-block">
+        <div class="loss-title">⚠️ 공사손실충당금</div>
+        <div class="loss-row"><span class="loss-label b">총액</span><span class="loss-val" id="lossTotal">—</span></div>
+        <div class="loss-row"><span class="loss-label">기인식분</span><span class="loss-val" id="lossRec">—</span></div>
+        <div class="loss-row"><span class="loss-label b">잔액</span><span class="loss-val" id="lossAmt">—</span></div>
+        <p style="font-size:11px;color:var(--danger);opacity:.75;margin:6px 0 0;">
+          * 총예정원가가 도급액을 초과하여 미진행분에 대한 손실을 즉시 인식합니다.
+        </p>
+      </div>
+
+      <div id="msg" class="alert"></div>
+
+      <div class="note">
+        ※ 손실충당금 잔액 = (총예정원가 − 도급금액) × (1 − 진행률)
+      </div>
+    </div><!-- /결과 카드 -->
+
+    </div><!-- /layout -->
+  </div><!-- /section-block 시뮬레이터 -->
+
+  <div style="margin-top:16px;font-size:12px;color:var(--muted);text-align:center;border-top:1px solid var(--border-light);padding-top:12px;">
+    본 시뮬레이션은 공지용 간이 도구이며, 실제 결산 수치는 시스템(ERP) 기준을 따릅니다.
+  </div>
+
+</div><!-- /container -->
+
+<script>
+  function flipCard(el) {
+    el.classList.remove('unflipping');
+    el.classList.add('flipped');
+  }
+  function unflipCard(el) {
+    el.classList.remove('flipped');
+    el.classList.add('unflipping');
+    setTimeout(() => el.classList.remove('unflipping'), 500);
+  }
+</script>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  function fmt(el) {
+    const raw = el.value.replace(/[^0-9]/g, "");
+    el.value = raw ? Number(raw).toLocaleString() : "";
+  }
+  function n(v)  { return Number(String(v).replace(/[^0-9.]/g, "")) || 0; }
+  function f(v)  { return Math.round(v).toLocaleString(); }
+  function fp(v, d) { return v.toFixed(d ?? 2); }
+
+  function setAmt(id, val) {
+    const el = $(id); if (!el) return;
+    el.textContent = f(val);
+    el.className = "";
+  }
+  function setAmtSign(id, val) {
+    const el = $(id); if (!el) return;
+    const sign = val > 0 ? "+" : "";
+    el.textContent = sign + f(val) ;
+    el.className = val > 0 ? "pos" : val < 0 ? "neg" : "";
+  }
+  function setProfit(id, val) {
+    const el = $(id); if (!el) return;
+    el.textContent = f(val);
+    el.className = val >= 0 ? "pos" : "neg";
+  }
+  function setRate(id, val) {
+    const el = $(id); if (!el) return;
+    el.textContent = fp(val) + "%";
+    el.className = val >= 0 ? "pos" : "neg";
+  }
+
+  function capEtc(which) {
+    const contract  = n($("contract").value);
+    const etcTotalR = n($("etcTotalR").value);
+    const limit     = contract * (etcTotalR / 100);
+
+    const preEl   = $("etcPreAmt");
+    const postEl  = $("etcPostAmt");
+    const preMsg  = $("etcPreMsg");
+    const postMsg = $("etcPostMsg");
+
+    preMsg.style.display  = "none";
+    postMsg.style.display = "none";
+
+    if (contract <= 0 || limit <= 0) return;
+
+    if (which === 'pre') {
+      const pre = n(preEl.value);
+      if (pre > limit) {
+        preEl.value = Math.round(limit).toLocaleString();
+        preMsg.style.display = "block";
+      }
+    } else {
+      const pre  = n(preEl.value);
+      const post = n(postEl.value);
+      const maxPost = Math.max(0, limit - pre);
+      if (post > maxPost) {
+        postEl.value = Math.round(maxPost).toLocaleString();
+        postMsg.style.display = "block";
+      }
+    }
+  }
+
+  function calc() {
+    /* 입력값 읽기 */
+    const contract  = n($("contract").value);
+    const totalR    = n($("totalR").value);           // 매출원가율(입력)
+    const defectR   = n($("defectR").value);          // 하자보수비율
+    const etcTotalR = n($("etcTotalR").value);        // 금융비용율(%)
+    const etcPreAmt  = n($("etcPreAmt").value);       // 착공 전 금융비용 금액
+    const etcPostAmt = n($("etcPostAmt").value);      // 착공 후 금융비용 금액 (당월말 누계)
+    const etcPreR    = contract > 0 ? (etcPreAmt  / contract * 100) : 0; // 착공 전 금융비용율
+    const etcPostR   = contract > 0 ? (etcPostAmt / contract * 100) : 0; // 착공 후 금융비용율
+    const actual     = n($("actualC").value);         // 당월말 누적 공사원가
+    const prevRev    = n($("prevRev").value);         // 전월말 누계 매출
+    const prevCost   = n($("prevCost").value);        // 전월말 누계 원가
+
+    /* 공사원가율 역산 (목표) — 금융비용은 etcTotalR 기준 */
+    const targetConstR = totalR - defectR - etcTotalR;
+
+    /* 실적 공사원가율 */
+    const actConstR = contract > 0 ? (actual / contract * 100) : 0;
+
+    /* 유효 공사원가율 = max(목표, 실적) */
+    const effConstR = Math.max(targetConstR, actConstR);
+
+    /* 유효 매출원가율 */
+    const effTotalR = effConstR + defectR + etcTotalR;
+
+    /* 자동산출 표시 */
+    $("constR_disp").value = fp(effConstR) + "%";
+
+    /* EAC — 금융비용은 etcTotalR 기준 단일 계산 */
+    const eac_const  = contract * (effConstR  / 100);
+    const eac_defect = contract * (defectR    / 100);
+    const eac_etc    = contract * (etcTotalR  / 100);  // 금융비용 총액
+    const eac        = eac_const + eac_defect + eac_etc;
+
+    /* POC = 누적공사원가 / 총예정공사원가 */
+    const poc = eac_const > 0 ? Math.min(1, actual / eac_const) : 0;
+
+    /* 누계 매출 */
+    const cum_rev = contract * poc;
+
+    /* 손실충당금 */
+    const isLoss     = effTotalR > 100;
+    const totalLoss  = isLoss ? eac - contract : 0;
+    const provision  = isLoss ? totalLoss * (1 - poc) : 0;   // 잔액 (미인식)
+    const recognized = isLoss ? totalLoss * poc : 0;          // 기인식분
+
+    /* 누계 원가 (손실충당금 잔액 포함) */
+    const cum_const   = actual;
+    const cum_defect  = eac_defect * poc;
+    const eac_etcPre  = contract * (etcPreR  / 100);
+    const eac_etcPost = etcPostAmt;
+    const cum_etcPre  = eac_etcPre * poc;
+    const cum_etcPost = etcPostAmt;
+    const cum_loss    = provision;                             // 손실충당금 잔액: 당월말 누계에 전액 반영
+    const cum_cost    = cum_const + cum_defect + cum_etcPre + cum_etcPost + cum_loss;
+
+    /* 누계 매출이익 */
+    const cum_profit = cum_rev - cum_cost;
+
+    /* 당월 = 누계 - 전월말 */
+    const cur_rev     = cum_rev  - prevRev;
+    const cur_cost    = cum_cost - prevCost;
+    const prevRatio   = (cum_cost - cum_etcPost - cum_loss) > 0
+                        ? prevCost / (cum_cost - cum_etcPost - cum_loss) : 0;
+    const cur_defect  = cum_defect * (1 - prevRatio);
+    const cur_etcPre  = cum_etcPre * (1 - prevRatio);
+    const cur_etcPost = cum_etcPost;
+    const cur_loss    = cum_loss;   // 손실충당금은 당월에 전액 인식
+    const cur_profit  = cur_rev - cur_cost;
+
+    /* 전월말 이익 */
+    const prev_profit = prevRev - prevCost;
+
+    /* POC / 당월말 매출 표시 */
+    $("poc").textContent = fp(poc * 100) + "%";
+    const cumRevSumEl = $("cum_rev_summary");
+    if (cumRevSumEl) cumRevSumEl.textContent = cum_rev > 0 ? f(cum_rev) : "—";
+
+    /* 설명 텍스트 업데이트 */
+    const fmt_c          = contract  > 0 ? "(" + f(contract)  + ")" : "";
+    const fmt_actual     = actual    > 0 ? "(" + f(actual)    + ")" : "";
+    const fmt_eac_const  = eac_const > 0 ? "(" + f(eac_const) + ", " + fp(effConstR) + "%)" : "";
+
+    const descActual = $("desc_actual");
+    if (descActual) descActual.textContent = fmt_actual;
+    const descEacConst = $("desc_eac_const");
+    if (descEacConst) descEacConst.textContent = fmt_eac_const;
+    const descContract = $("desc_contract");
+    if (descContract) descContract.textContent = fmt_c;
+
+    // EAC 세부 산식
+    const descConstF = $("desc_eac_const_formula");
+    if (descConstF) descConstF.textContent = contract > 0 ? "(" + f(contract) + " × " + fp(effConstR) + "%)" : "";
+    const descDefectF = $("desc_eac_defect_formula");
+    if (descDefectF) descDefectF.textContent = contract > 0 ? "(" + f(contract) + " × " + fp(defectR) + "%)" : "";
+    const descEtcF = $("desc_eac_etc_formula");
+    if (descEtcF) descEtcF.textContent = contract > 0 ? "(" + f(contract) + " × " + fp(etcTotalR) + "%)" : "";
+
+    /* 테이블 채우기 — 당월은 부호 없이 숫자만 */
+    setAmt("cum_rev",  cum_rev);
+    setAmt("prev_rev", prevRev);
+    setAmt("cur_rev",  cur_rev);
+
+    setAmt("cum_cost",  cum_cost);
+    setAmt("prev_cost", prevCost);
+    setAmt("cur_cost",  cur_cost);
+
+    setAmt("cum_const",  cum_const);
+    setAmt("cur_const",  cum_const - prevCost * (cum_const / (cum_cost || 1)));
+
+    setAmt("cum_defect", cum_defect);
+    setAmt("cur_defect", cur_defect);
+
+    setAmt("cum_etcPre",  cum_etcPre);
+    setAmt("cur_etcPre",  cur_etcPre);
+
+    setAmt("cum_etcPost", cum_etcPost);
+    setAmt("cur_etcPost", cur_etcPost);
+
+    /* 손실충당금 행 */
+    const lossRowEl = $("row_loss");
+    if (lossRowEl) lossRowEl.style.display = isLoss ? "" : "none";
+    if (isLoss) {
+      setAmt("cum_loss", cum_loss);
+      setAmt("cur_loss", cur_loss);
+    }
+
+    setProfit("cum_profit",  cum_profit);
+    setProfit("prev_profit", prev_profit);
+    setProfit("cur_profit",  cur_profit);
+
+    /* EAC */
+    $("eac").textContent        = f(eac);
+    $("eac_const").textContent  = f(eac_const);
+    $("eac_defect").textContent = f(eac_defect);
+    $("eac_etc").textContent    = f(eac_etc);
+    $("finalR").textContent     = fp(effTotalR) + "%";
+
+    const lossEl = $("lossSection");
+    const msgEl  = $("msg");
+
+    /* 금융비용 초과 여부 */
+    const etcTotal     = etcPreAmt + etcPostAmt;
+    const etcOverrun   = contract > 0 && etcTotal > eac_etc;
+
+    if (isLoss) {
+      lossEl.style.display = "block";
+      $("lossTotal").textContent = f(totalLoss);
+      $("lossRec").textContent   = f(recognized);
+      $("lossAmt").textContent   = f(provision);
+      msgEl.style.display = "";
+      msgEl.className = "alert warn";
+      msgEl.innerHTML = "⚠️ <b>실행원가율 100% 초과:</b> 손실 현장입니다. 공사손실충당금 계상이 필요합니다."
+        + (etcOverrun ? `<br>⚠️ <b>금융비용 초과:</b> 실제 금융비용(${f(etcTotal)}원)이 목표 금융비용(${f(eac_etc)}원)을 초과합니다.` : "");
+    } else {
+      lossEl.style.display = "none";
+      if (etcOverrun) {
+        msgEl.style.display = "";
+        msgEl.className = "alert warn";
+        msgEl.innerHTML = `⚠️ <b>금융비용 초과:</b> 실제 금융비용(${f(etcTotal)}원)이 목표 금융비용(${f(eac_etc)}원)을 초과합니다.`;
+      } else if (contract > 0) {
+        msgEl.style.display = "";
+        msgEl.className = "alert info";
+        msgEl.innerHTML = "✅ <b>정상 현장:</b> 도급 범위 내에서 원가가 관리되고 있습니다.";
+      } else {
+        msgEl.className = "alert";
+        msgEl.style.display = "none";
+      }
+    }
+  }
+
+  calc();
+
+  /* ── 하이라이트 로직 ── */
+  let activeEl = null;
+
+  function clearHighlight() {
+    document.querySelectorAll('.field-highlight').forEach(el => el.classList.remove('field-highlight'));
+    if (activeEl) { activeEl.style.background = ''; activeEl = null; }
+  }
+
+  document.querySelectorAll('[data-needs]').forEach(el => {
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      // 같은 항목 다시 클릭하면 해제
+      if (activeEl === this) { clearHighlight(); return; }
+      clearHighlight();
+      activeEl = this;
+      this.style.background = '#CCEFEC';
+      // 필요한 라벨들 하이라이트
+      const needs = this.dataset.needs.split(',');
+      needs.forEach(lbl => {
+        const field = document.querySelector('[data-lbl="' + lbl.trim() + '"]');
+        if (field) field.classList.add('field-highlight');
+      });
+    });
+  });
+
+  // 빈 곳 클릭 시 해제
+  document.addEventListener('click', clearHighlight);
+</script>
+
+</body>
+</html>
